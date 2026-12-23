@@ -32,8 +32,12 @@ from .defaults import (
     READ_LENGTH,
     TARGET_DEPTH_OPTIONS,
 )
-
-DNA_RE = re.compile(r"^[ACGT]+$", re.IGNORECASE)
+from .sequence_io import (
+    DNA_RE,
+    normalize_sequence,
+    read_sequence as read_sequence,
+    read_sequence_text as read_sequence_text,
+)
 
 
 @dataclass(frozen=True)
@@ -364,60 +368,6 @@ def design_options_for_anchor(
         )
 
     return options[:DESIGN_OPTIONS_PER_REGION]
-
-
-def normalize_sequence(sequence: str) -> str:
-    seq = re.sub(r"[\s\d]", "", sequence.upper())
-    if not seq:
-        return ""
-    if not DNA_RE.match(seq):
-        raise ValueError("sequence contains unsupported bases")
-    return seq
-
-
-def read_sequence(path: str | Path) -> str:
-    text = Path(path).read_text(encoding="utf-8")
-    return read_sequence_text(text)
-
-
-def read_sequence_text(text: str) -> str:
-    stripped = text.lstrip()
-    if stripped.startswith(">"):
-        return parse_fasta(text)
-    if re.search(r"^ORIGIN\b", text, flags=re.MULTILINE):
-        return parse_genbank(text)
-    return normalize_sequence(text)
-
-
-def parse_fasta(text: str) -> str:
-    header_count = sum(1 for line in text.splitlines() if line.startswith(">"))
-    if header_count > 1:
-        raise ValueError("FASTA input contains multiple records; please provide a single plasmid sequence")
-    lines = [line.strip() for line in text.splitlines() if line.strip() and not line.startswith(">")]
-    return normalize_sequence("".join(lines))
-
-
-def parse_genbank(text: str) -> str:
-    origin_count = len(re.findall(r"^ORIGIN\b", text, flags=re.MULTILINE))
-    if origin_count > 1:
-        raise ValueError("GenBank input contains multiple ORIGIN records; please provide a single plasmid sequence")
-    if origin_count == 0:
-        raise ValueError("GenBank input contains no ORIGIN sequence")
-
-    in_origin = False
-    chunks: list[str] = []
-    for line in text.splitlines():
-        if line.startswith("ORIGIN"):
-            in_origin = True
-            continue
-        if in_origin and line.startswith("//"):
-            break
-        if in_origin:
-            chunks.append("".join(re.findall(r"[A-Za-z]+", line)))
-    sequence = normalize_sequence("".join(chunks))
-    if not sequence:
-        raise ValueError("GenBank input contains no sequence in ORIGIN")
-    return sequence
 
 
 def parse_primer_list(path: str | Path) -> list[PrimerInput]:
