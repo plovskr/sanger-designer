@@ -82,13 +82,14 @@ def test_support_bundle_uses_the_same_quoted_format(primer: Primer, delimiter: s
     merged = [PrimerInput(primer.name, primer.sequence, primer.input_memo)]
     input_text = format_primer_list_from_inputs(merged, delimiter)
     result = DesignResult((primer,), (1,) * 600, 2, (Interval(1, 600),), False)
+    original = b"\xff\x00\x80"
     data = build_support_bundle(
         result=result,
         sequence_length=600,
         settings=DesignSettings(),
         run_parameters={},
-        sequence_file_name="plasmid.fasta",
-        sequence_text=">plasmid\n" + "ACGT" * 150,
+        sequence_file_name="plasmid.dna",
+        sequence_bytes=original,
         uploaded_primer_files=[{"name": "primers.txt", "text": input_text}],
         default_primer_text=None,
         merged_primers=merged,
@@ -98,6 +99,7 @@ def test_support_bundle_uses_the_same_quoted_format(primer: Primer, delimiter: s
         delimiter=delimiter,
     )
     with zipfile.ZipFile(io.BytesIO(data)) as bundle:
+        assert bundle.read("inputs/plasmid.dna") == original
         intermediate = bundle.read("intermediate/merged_primers.txt").decode()
         output = bundle.read("results/sanger_primers.txt").decode()
         run_log = bundle.read("logs/run_log.txt").decode()

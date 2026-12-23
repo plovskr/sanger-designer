@@ -25,7 +25,7 @@ from .core import (
 )
 
 
-SENSITIVE_BUNDLE_NOTICE = "Bundleにはプラスミド配列やプライマー配列が入ります。共有前に内容を確認してください。"
+SENSITIVE_BUNDLE_NOTICE = "バンドルには元の配列ファイルとプライマー配列が含まれます。共有前に注釈やメモも確認してください。"
 
 
 def build_support_bundle(
@@ -35,7 +35,7 @@ def build_support_bundle(
     settings: DesignSettings,
     run_parameters: Mapping[str, Any],
     sequence_file_name: str,
-    sequence_text: str,
+    sequence_bytes: bytes,
     uploaded_primer_files: Sequence[Mapping[str, str]],
     default_primer_text: str | None,
     merged_primers: Sequence[PrimerInput],
@@ -66,7 +66,7 @@ def build_support_bundle(
         write_json(bundle, "settings/settings.json", settings_payload)
         write_json(bundle, "settings/defaults.json", defaults_payload)
 
-        bundle.writestr(f"inputs/{safe_filename(sequence_file_name, 'plasmid_input.txt')}", sequence_text)
+        bundle.writestr(f"inputs/{safe_filename(sequence_file_name, 'plasmid_input.txt')}", sequence_bytes)
         if default_primer_text is not None:
             bundle.writestr(f"settings/{defaults.DEFAULT_PRIMER_LIST_NAME}", default_primer_text)
         for index, primer_file in enumerate(uploaded_primer_files, start=1):

@@ -39,7 +39,6 @@ from sanger_designer.core import (
     merge_primer_inputs,
     parse_masks,
     parse_primer_list_text,
-    read_sequence_text,
     wrap,
 )
 from sanger_designer.diagnostics import (
@@ -47,6 +46,7 @@ from sanger_designer.diagnostics import (
     build_support_bundle,
     default_bundle_filename,
 )
+from sanger_designer.sequence_io import read_sequence_bytes
 
 
 def main() -> None:
@@ -78,7 +78,7 @@ def reset_design_result() -> None:
         "runtime_seconds",
         "run_parameters",
         "sequence_file_name",
-        "sequence_text",
+        "sequence_bytes",
         "uploaded_primer_files",
         "default_primer_text",
         "merged_primers",
@@ -93,7 +93,7 @@ def render_sidebar() -> dict:
         st.header("Input")
         sequence_file = st.file_uploader(
             "Plasmid sequence",
-            type=["gb", "gbk", "fa", "fasta", "txt"],
+            type=["dna", "gb", "gbk", "fa", "fasta", "txt"],
             on_change=reset_design_result,
         )
         primer_files = st.file_uploader(
@@ -294,17 +294,17 @@ def run_design(params: dict) -> None:
     reset_design_result()
     start = time.perf_counter()
     try:
-        sequence_text = decode_upload(params["sequence_file"])
-        sequence = read_sequence_text(sequence_text)
-        uploaded_primer_files = []
         warnings = []
+        sequence_file = params["sequence_file"]
+        sequence_bytes = sequence_file.getvalue()
+        sequence = read_sequence_bytes(sequence_bytes, sequence_file.name, on_warning=warnings.append)
+        uploaded_primer_files = []
         default_primer_text = None
         primer_groups = []
         if params["use_default_primers"]:
             if not DEFAULT_PRIMER_LIST_PATH.exists():
                 warning = f"Default primer list not found: {DEFAULT_PRIMER_LIST_PATH}. Continuing without this list."
                 warnings.append(warning)
-                st.warning(warning)
             else:
                 default_primer_text = DEFAULT_PRIMER_LIST_PATH.read_text(encoding="utf-8")
                 primer_groups.append(parse_primer_list_text(default_primer_text))
@@ -343,8 +343,8 @@ def run_design(params: dict) -> None:
         "max_iterations": params["max_iterations"],
         "use_default_primers": params["use_default_primers"],
     }
-    st.session_state["sequence_file_name"] = params["sequence_file"].name
-    st.session_state["sequence_text"] = sequence_text
+    st.session_state["sequence_file_name"] = sequence_file.name
+    st.session_state["sequence_bytes"] = sequence_bytes
     st.session_state["uploaded_primer_files"] = uploaded_primer_files
     st.session_state["default_primer_text"] = default_primer_text
     st.session_state["merged_primers"] = existing_primers
@@ -357,6 +357,8 @@ def decode_upload(uploaded_file) -> str:
 
 def render_result(result: DesignResult, sequence_length: int, masks, delimiter: str) -> None:
     settings = st.session_state.get("settings", DEFAULT_DESIGN_SETTINGS)
+    for warning in st.session_state["warnings"]:
+        st.warning(warning)
     render_summary(result)
 
     overview_tab, depth_tab, placement_tab, primers_tab, report_tab = st.tabs(
@@ -426,7 +428,7 @@ def render_downloads(result: DesignResult, delimiter: str, settings: DesignSetti
             settings=settings,
             run_parameters=st.session_state.get("run_parameters", {}),
             sequence_file_name=st.session_state.get("sequence_file_name", "plasmid_input.txt"),
-            sequence_text=st.session_state.get("sequence_text", ""),
+            sequence_bytes=st.session_state["sequence_bytes"],
             uploaded_primer_files=st.session_state.get("uploaded_primer_files", []),
             default_primer_text=st.session_state.get("default_primer_text"),
             merged_primers=st.session_state.get("merged_primers", []),

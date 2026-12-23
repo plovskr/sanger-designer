@@ -65,7 +65,7 @@ def test_input_changes_clear_previous_result(app: AppTest, widget_type: str, lab
     assert not app.get("download_button")
     assert app.info
     for key in (
-        "result", "sequence_text", "sequence_file_name", "run_parameters",
+        "result", "sequence_bytes", "sequence_file_name", "run_parameters",
         "settings", "uploaded_primer_files", "default_primer_text",
     ):
         assert key not in app.session_state

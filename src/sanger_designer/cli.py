@@ -27,9 +27,9 @@ from .core import (
     merge_primer_inputs,
     parse_masks,
     parse_primer_list,
-    read_sequence,
     write_primer_list,
 )
+from .sequence_io import read_sequence
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -37,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="sanger-designer",
         description="Design Sanger sequencing primers for circular plasmid depth.",
     )
-    parser.add_argument("sequence", help="Input FASTA or GenBank file.")
+    parser.add_argument("sequence", help="Input SnapGene (.dna), FASTA, GenBank or plain text file.")
     parser.add_argument(
         "-p",
         "--primers",
@@ -99,7 +99,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        sequence = read_sequence(args.sequence)
+        sequence = read_sequence(
+            args.sequence, on_warning=lambda message: print(f"warning: {message}", file=sys.stderr)
+        )
         existing = read_existing_primers(
             args.primers,
             include_default=args.include_default_primers,

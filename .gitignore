@@ -221,6 +221,7 @@ __marimo__/
 src/sanger_designer/default_primers.txt
 *.txt
 *.gb
+*.dna
 
 # Local planning docs
 *.md
@@ -228,6 +229,7 @@ src/sanger_designer/default_primers.txt
 
 # Shared regression tests
 /tests/*
+!/tests/test_sequence_io.py
 !/tests/test_gui_state.py
 !/tests/test_circular_coverage.py
 !/tests/test_primer_formats.py

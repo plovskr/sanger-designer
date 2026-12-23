@@ -2,7 +2,7 @@
 
 環状プラスミドのサンガーシークエンス確認用プライマーセットを設計するローカルGUIツールです。
 
-FASTAまたはGenBank形式のプラスミド配列を入力し、指定したdepthを満たすように既存プライマーを選択し、不足する場合は新規プライマーを設計します。
+SnapGene、GenBank、FASTA、プレーンテキストのいずれかでプラスミド配列を入力し、指定したdepthを満たすように既存プライマーを選択し、不足する場合は新規プライマーを設計します。
 
 ## 必要なもの
 
@@ -35,15 +35,16 @@ http://localhost:8501
 
 ### プラスミド配列
 
-GUIの `Plasmid sequence` に、以下のいずれかをアップロードします。
+GUIの `Plasmid sequence` に以下のいずれかをアップロードします。CLIでも同じ形式のファイルを指定できます。
 
-- GenBank: `.gb`, `.gbk`
-- FASTA: `.fa`, `.fasta`
-- 配列テキスト: `.txt`
+- SnapGene（`.dna`）
+- GenBank（`.gb`, `.gbk`）
+- FASTA（`.fa`, `.fasta`）
+- 配列テキスト（`.txt`）
 
-入力配列は常に環状プラスミドとして扱います。GenBankのfeature注釈は使わず、配列のみを読み込みます。
+1ファイルにつき1配列を指定してください。複数配列のレコード（multiple fastaなど）には対応していません。
 
-FASTAとGenBankは単一レコードのみ対応します。FASTAで複数のヘッダ行がある場合、またはGenBankで `ORIGIN` が複数ある場合はエラーになります。GenBankで `ORIGIN` 内に配列がない場合もエラーになります。
+入力はすべて環状として扱います。SnapGeneまたはGenBankで線状と明記されている場合は、警告を表示して処理を続けます。ファイル内の注釈や登録済みプライマーは設計に使用されません。
 
 ### 既存プライマーリスト
 
@@ -55,9 +56,9 @@ GUIの `Existing primer lists` に、既存プライマーリストをアップ�
 src/sanger_designer/default_primers.txt
 ```
 
-このファイルはユーザーが編集するローカル設定ファイルです。Git管理には含めません。存在しない場合、GUIは警告を表示し、標準リストを使わずに処理を続行します。
+このファイルはユーザーが編集するローカル設定ファイルです。Git管理には含まれません。存在しない場合、GUIは警告を表示し、標準リストを使わずに処理を続行します。
 
-標準リストとアップロードリストを併用した場合、同じ配列のプライマーが複数存在すると標準リスト側の名前を優先します。アップロードリスト同士では、先に読み込まれたリストの名前を優先します。
+標準リストとアップロードリストを併用した場合、同じ配列のプライマーが複数存在すると標準リスト側の名前が優先されます。アップロードリスト同士では、先に読み込まれたリストの名前が優先されます。
 
 ## プライマーリスト形式
 
@@ -104,7 +105,7 @@ MyPrimer_F,ACGTACGTACGTACGTACGT,"optional memo, with ""quotes"""
 
 ## マスク指定
 
-マスク領域にはプライマーを結合させません。ただし、マスク領域もリードで読まれる必要があります。
+マスク領域にはプライマーを結合させません。（マスク領域もリードで読まれるようにプライマー設計されます。）
 
 形式:
 
@@ -166,7 +167,7 @@ MyPrimer_F,ACGTACGTACGTACGTACGT,"optional memo, with ""quotes"""
 
 IssueやPull Requestで再現情報を共有するために、`Overview` からサポートバンドルをzip形式でダウンロードできます。
 
-Bundleにはプラスミド配列やプライマー配列が入ります。共有前に内容を確認してください。
+バンドルにはプライマー配列と、アップロードした配列ファイルが元の形式で含まれます。SnapGeneやGenBank形式の場合、注釈、メモ、登録済みプライマーも出力に含まれますので、共有前に確認してください。
 
 バンドルには以下の情報が含まれます。
 
@@ -191,7 +192,7 @@ Bundleにはプラスミド配列やプライマー配列が入ります。共�
 
 出力のメモ欄は常にダブルクォートで囲みます。メモ内の区切り文字・改行・引用符を保持するため、読み戻す際もCSV形式の引用符に対応した処理を使ってください。
 
-最終出力には、Tm値、GC含有率、既存/新規の区別は含めません。
+最終出力には、Tm値、GC含有率、既存/新規の区別は含まれません。
 
 ## トラブルシュート
 
@@ -220,8 +221,8 @@ uv run streamlit run src/sanger_designer/gui.py
 
 ## 現在の制限
 
-- 入力配列は環状プラスミドとして扱います。
-- GenBank feature注釈は使いません。
+- 入力配列は環状プラスミドとして扱われます。
+- SnapGeneとGenBankの注釈は設計に使用されません。
 - ユニーク性判定は完全一致ベースです。
 - 曖昧塩基は想定していません。
 
@@ -231,11 +232,11 @@ uv run streamlit run src/sanger_designer/gui.py
 uv run --locked pytest
 ```
 
-入力変更時の結果初期化、環状配列のdepth、プライマーメモの入出力を検証します。テストは合成配列を使い、標準プライマー一覧がない環境でも実行できます。
+配列ファイルの読み込み、入力変更時の結果初期化、環状配列のdepth、プライマーメモの入出力を検証します。テストは合成配列を使い、標準プライマー一覧がない環境でも実行できます。
 
 ## License
 
 This project is licensed under the GNU General Public License v2.0 only. See `LICENSE`.
 
-This project depends on third-party packages including primer3-py, Streamlit, and Plotly. Third-party packages are distributed under their respective licenses.
+This project depends on third-party packages including Biopython, primer3-py, Streamlit, and Plotly. Third-party packages are distributed under their respective licenses.
 

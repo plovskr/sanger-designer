@@ -7,6 +7,7 @@ requires-python = ">=3.11"
 license = "GPL-2.0-only"
 license-files = ["LICENSE"]
 dependencies = [
+    "biopython>=1.89",
     "plotly>=6.8.0",
     "primer3-py>=2.2.0",
     "streamlit>=1.58.0",
@@ -26,6 +27,7 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = [
+    "tests/test_sequence_io.py",
     "tests/test_gui_state.py",
     "tests/test_circular_coverage.py",
     "tests/test_primer_formats.py",
